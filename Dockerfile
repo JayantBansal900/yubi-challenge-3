@@ -19,5 +19,5 @@ COPY tests ./tests
 
 RUN mkdir -p /app/results
 
-# Default: full benchmark on held-out sample data (~30 s). Tests: see Makefile.
+# Default: full benchmark on held-out sample data (~12 s). Tests: see Makefile.
 CMD ["python", "-m", "mm.run", "--out", "/app/results"]

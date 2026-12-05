@@ -6,6 +6,27 @@ an exchange simulator that has adversarial takers, a pre-trade risk layer that
 enforces hard invariants against *any* strategy, two baseline strategies, and a
 reproducible benchmark.
 
+## Results at a glance
+
+Held-out seeds, 2,000 steps per episode, mean profit per episode in currency
+units. A result counts as a win only when the paired t-statistic against the
+runner-up is above 2.
+
+| Market | Naive | Avellaneda–Stoikov | Adaptive (ours) | Verdict |
+|---|---:|---:|---:|---|
+| Calm | 21.70 | 18.65 | 19.03 | tie |
+| Volatile | −7.59 | −48.78 | 17.35 | adaptive leads, not significant |
+| Trending | −30.59 | 18.54 | 21.73 | adaptive leads, not significant |
+| Toxic flow | −15.46 | 11.41 | 17.67 | **adaptive wins** |
+| Flash crash | −83.93 | −5.02 | −0.93 | adaptive leads, not significant |
+| Regime switching | −26.95 | 0.36 | 11.27 | **adaptive wins** |
+| 12 unseen random markets | −72.37 | −23.44 | 18.95 | **adaptive wins** (12/12 paired) |
+
+Across all of these runs, the adaptive agent averages a Sharpe ratio of 5.9
+(textbook model 2.3, naive −0.5). Its worst drawdown is 6.0, against 49.3 and
+110.1. No run breached a risk limit: 2,016,000 invariant checks found 0
+violations.
+
 ## Run it (one command)
 
 ```bash
@@ -22,7 +43,11 @@ Without `make`, the same thing is:
 docker build -t yubi-mm:1.0.0 . && docker run --rm -t -v "$PWD/results:/app/results" yubi-mm:1.0.0
 ```
 
-On Windows PowerShell, use `${PWD}` instead of `$PWD`.
+Windows PowerShell (no `make`, no `&&` in 5.1):
+
+```powershell
+docker build -t yubi-mm:1.0.0 .; docker run --rm -t -v "${PWD}/results:/app/results" yubi-mm:1.0.0
+```
 
 ## What you get
 
@@ -32,9 +57,10 @@ On Windows PowerShell, use `${PWD}` instead of `$PWD`.
    when the paired t-statistic against the runner-up is above 2. Anything closer
    is printed as a tie.
 2. **`results/report.html`**, a self-contained page that opens in any browser
-   with no internet needed. It has headline numbers, a profit-by-market chart,
-   equity curves for every market with hover read-outs, and the risk and arena
-   tables.
+   with no internet needed. It is a scorecard: one card per market with a
+   win / lead / tie / loss badge, profit bars and an equity replay, a
+   market-by-market view of the 12 unseen markets, the arena, a risk card per
+   agent, and the full tables. Everything has hover read-outs.
 3. **`results/benchmark.md` and `results/benchmark.json`**, the full numbers
    including 95% intervals, markouts and paired tests.
 

@@ -39,12 +39,12 @@ A `RiskGuard` between any strategy and the venue enforces:
 
 The ledger guarantees zero double fills and exact reconciliation. The simulator re-asserts every invariant every step: **2,016,000 checks, 0 violations** per run.
 
-The 113 tests (including Hypothesis property tests) cover hostile agents (NaN, crossed, oversized, negative, always-buy) in every regime; random extreme markets (σ up to 25 ticks, 400-tick jumps, 15-step lag); frozen and crashing markets; double fills; kill-switch reduce-only; and bit-for-bit determinism.
+The 115 tests (including Hypothesis property tests) cover hostile agents (NaN, crossed, oversized, negative, always-buy) in every regime; random extreme markets (σ up to 25 ticks, 400-tick jumps, 15-step lag); frozen and crashing markets; double fills; kill-switch reduce-only; and bit-for-bit determinism.
 
-Execution is single-threaded, deterministic and atomic per step.
+Execution is single-threaded and deterministic.
 
 ## 6. Empirical Benchmarks
-Setup: 2,000 steps, 8 held-out seeds (development used 0–9), tick 0.01, Python 3.12.10, numpy 2.5.5, Windows x86-64. Mean PnL:
+Setup: 2,000 steps, 8 held-out seeds (development used 0–9), tick 0.01, Python 3.12.10, numpy 2.5.5; bit-identical on Windows and Linux. Mean PnL (bold = highest mean):
 
 | Scenario | Naive | A–S | **Adaptive** |
 |---|---|---|---|
@@ -55,16 +55,17 @@ Setup: 2,000 steps, 8 held-out seeds (development used 0–9), tick 0.01, Python
 | 12 random (OOS) | −72.4 | −23.4 | **19.0** |
 | calm | 21.7 | 18.7 | 19.0 |
 
-- Out-of-sample, adaptive wins 12/12 paired comparisons against both baselines.
-- In the calm regime, naive earns slightly more by sitting at the inventory limit (Sharpe 2.0 vs 10.9).
-- On 8 *other* toxic seeds, adaptive and A–S **tie** (4/8 wins). I report this rather than tuning it away.
+- Out-of-sample: 12/12 paired wins against both baselines.
+- Calm: naive earns slightly more by sitting at the inventory limit (Sharpe 2.0 vs 10.9).
+- Clear wins (paired t > 2): toxic, regime switch, OOS. Volatile and flash crash are leads, not proven wins.
+- On 8 other toxic seeds, adaptive and A–S tie (4/8 wins); reported, not tuned away.
 - Arena: adaptive leads 4 of 6 markets on mean PnL; 2 statistically clear.
 
-Latency: p50 ≈ 30 µs and p99 ≈ 50 µs on an idle machine. Under load: p50 ≈ 120 µs and p99 < 1 ms. Docker run: 12 s.
+Latency: p50 ≈ 30 µs, p99 ≈ 50 µs idle; p99 < 1 ms under load. Docker run: 12 s.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 - **Learning vs warm-up:** short episodes favour well-calibrated fixed models (the toxic tie).
-- **numpy vs compiled code:** per-call overhead dominates. Numba or Rust would remove most of it, at the cost of build complexity.
+- **numpy vs compiled code:** per-call overhead dominates; Numba or Rust would remove it at some build cost.
 - **At 10× scale:** the single-threaded step loop is the bottleneck. Remediation: one process per instrument, vectorised routing, and a compiled agent behind the same `Agent` protocol.
 - **Model risk:** no queue position or latency race; the risk guard is model-independent.
 

@@ -232,55 +232,107 @@ def render_terminal(rep: dict) -> str:
     return "\n".join(lines)
 
 
+
+
+# ---------------------------------------------------------------- HTML report
+# Layout: one scorecard per market (verdict badge, profit bars, equity
+# sparkline), then the arena, then risk, then the full tables for reference.
+
+SCENARIO_BLURB = {
+    "calm": "Steady price, mostly uninformed traders.",
+    "volatile": "Three times the volatility and a noisy price feed.",
+    "trending": "Price drifts one way for long stretches; momentum traders pile in.",
+    "toxic": "Informed traders know the price 20 steps ahead; the feed lags 4 steps.",
+    "flash_crash": "Rare 60-tick jumps, mostly down, with informed traders front-running them.",
+    "regime_switch": "The market flips between all five regimes without warning.",
+    "oos": "Every parameter randomised; none of these markets was used in development.",
+}
+AGENT_SHORT = {"naive": "Naive", "avellaneda_stoikov": "A-S", "adaptive": "Adaptive"}
+
 _CSS = """
-.viz-root{color-scheme:light;--page:#f9f9f9;--surface:#ffffff;--ink:#191919;--ink-2:#666666;
---grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);--good:#006c10;--bad:#c42b2c;
---s-adaptive:#257de0;--s-naive:#f47230;--s-as:#00b894}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
---page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;--grid:#303030;--axis:#474747;
---ring:rgba(255,255,255,.10);--good:#53c556;--bad:#eb6263;--s-adaptive:#338ced;--s-naive:#e76624;--s-as:#00a888}}
-:root[data-theme="dark"] .viz-root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;
---grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--good:#53c556;--bad:#eb6263;
---s-adaptive:#338ced;--s-naive:#e76624;--s-as:#00a888}
+.viz-root{color-scheme:light;--page:#f3f4f6;--surface:#ffffff;--ink:#15171c;--ink-2:#5c636e;--ink-3:#868c97;
+--line:#e3e5e9;--axis:#aab0ba;--ring:rgba(16,24,40,.09);
+--win-bg:#e1f3e4;--win-fg:#0c6421;--lead-bg:#e2edfb;--lead-fg:#1a5aa8;--tie-bg:#eaecef;--tie-fg:#454c57;
+--loss-bg:#fbe9e2;--loss-fg:#9e3f17;--s-adaptive:#257de0;--s-naive:#f47230;--s-as:#00b894}
+@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;--page:#0e1013;--surface:#171a1f;--ink:#eceef1;
+--ink-2:#a3a9b3;--ink-3:#757c87;--line:#2a2e35;--axis:#4c525c;--ring:rgba(255,255,255,.08);
+--win-bg:#16301d;--win-fg:#74d68a;--lead-bg:#15294a;--lead-fg:#86baf6;--tie-bg:#262a31;--tie-fg:#bcc2cb;
+--loss-bg:#3a2016;--loss-fg:#f2a07c;--s-adaptive:#338ced;--s-naive:#e76624;--s-as:#00a888}}
 *{box-sizing:border-box}
 body{margin:0}
 .viz-root{background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
-min-height:100vh;padding:32px 20px 64px}
-.wrap{max-width:1080px;margin:0 auto}
-h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
-h2{font-size:18px;margin:40px 0 4px}
-.sub{color:var(--ink-2);margin:0 0 16px}
-.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:20px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:24px 0}
-.tile .v{font-size:30px;font-weight:650;line-height:1.1}
-.tile .k{color:var(--ink-2);font-size:13px;margin-top:6px}
-.legend{display:flex;flex-wrap:wrap;gap:18px;margin:0 0 12px;color:var(--ink-2);font-size:13px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
-.agents{display:grid;gap:8px;margin-top:8px}
-.agents div{display:flex;gap:10px;align-items:baseline}
-.agents b{min-width:170px}
+min-height:100vh;padding:28px 18px 56px}
+.wrap{max-width:1120px;margin:0 auto}
+.eyebrow{color:var(--ink-3);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:28px;margin:2px 0 6px;letter-spacing:-.015em}
+h2{font-size:19px;margin:44px 0 2px}
+h3{font-size:15px;margin:0}
+.sub{color:var(--ink-2);margin:0 0 14px;max-width:760px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.chip{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--ring);
+border-radius:999px;padding:5px 12px 5px 10px;font-size:13px;color:var(--ink-2)}
+.chip b{color:var(--ink);font-weight:600}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:12px;margin-top:22px}
+@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.tally .n{font-size:34px;font-weight:650;line-height:1}
+.tally .l{font-size:12px;color:var(--ink-2);margin-top:4px}
+.n.win{color:var(--win-fg)} .n.lead{color:var(--lead-fg)} .n.tie{color:var(--tie-fg)} .n.loss{color:var(--loss-fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--page);border-radius:10px;padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:650;line-height:1.15}
+.kpi .k{font-size:12px;color:var(--ink-2);margin-top:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink-2);margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.wide{grid-column:span 2;display:flex;flex-direction:column;gap:8px}
+@media (max-width:700px){.wide{grid-column:auto}}
+.mk{display:flex;flex-direction:column;gap:8px}
+.mk-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.why{color:var(--ink-2);font-size:13px;margin:0;min-height:39px}
+.badge{font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.badge.win{background:var(--win-bg);color:var(--win-fg)}
+.badge.lead{background:var(--lead-bg);color:var(--lead-fg)}
+.badge.tie{background:var(--tie-bg);color:var(--tie-fg)}
+.badge.loss{background:var(--loss-bg);color:var(--loss-fg)}
+.mk-f{display:flex;justify-content:space-between;color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);
+padding-top:8px;margin-top:auto}
+.cap{font-size:11px;color:var(--ink-3);margin:2px 0 -4px}
+svg{display:block;width:100%;height:auto}
 svg text{fill:var(--ink-2);font-size:12px;font-family:inherit}
-svg .lbl{fill:var(--ink);font-weight:600;font-size:11px}
-.grid line{stroke:var(--grid);stroke-width:1}
+svg text.ours{fill:var(--ink);font-weight:650}
+svg text.val{font-variant-numeric:tabular-nums}
 .zero{stroke:var(--axis);stroke-width:1}
-.bar{transition:opacity .12s}
-.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
-.multi h3{font-size:14px;margin:0 0 6px}
+.hit{fill:transparent}
+.hit:hover{fill:var(--line);fill-opacity:.6}
 .xh{stroke:var(--axis);stroke-width:1;stroke-dasharray:3 3;visibility:hidden}
-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-th{color:var(--ink-2);font-weight:600}
-th.res,td.res{text-align:left;white-space:normal;min-width:150px}
-.pos{color:var(--good)} .neg{color:var(--bad)}
-.ours{font-weight:650}
+.risk{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.risk .hd{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.risk .role{color:var(--ink-2);font-size:12px;margin:0 0 8px}
+.risk dl{margin:0;display:grid;grid-template-columns:1fr auto;font-size:13px}
+.risk dt,.risk dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+.risk dt{color:var(--ink-2)}
+.risk dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:550}
+.best{color:var(--win-fg)}
+.best::after{content:" ✓";font-weight:700}
+.ourtag{font-size:11px;color:var(--lead-fg);background:var(--lead-bg);border-radius:5px;padding:1px 6px;margin-left:auto}
+details.card{margin-top:44px}
+summary{cursor:pointer;font-weight:600}
+details h3{margin:20px 0 6px}
 .tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th.res,td.res{text-align:left}
+th{color:var(--ink-2);font-weight:600}
+td.ours{font-weight:650}
+small{color:var(--ink-3)}
 #tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);
-border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none;z-index:9}
+border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.16);
+display:none;z-index:9}
 #tip b{display:block;margin-bottom:2px}
-.note{color:var(--ink-2);font-size:13px;margin-top:10px}
-footer{color:var(--ink-2);font-size:12px;margin-top:40px}
+.note{color:var(--ink-2);font-size:13px;margin:10px 0 0}
+footer{color:var(--ink-3);font-size:12px;margin-top:36px}
 """
 
 _JS = """
@@ -305,125 +357,153 @@ document.querySelectorAll('svg.eq').forEach(svg=>{
 """
 
 _CSSKEY = {"naive": "naive", "avellaneda_stoikov": "as", "adaptive": "adaptive"}
+_ICON = {"win": "✓", "lead": "↗", "tie": "=", "loss": "✕"}
 
 
 def _e(s: str) -> str:
     return html.escape(s, quote=True)
 
 
-def _nice_ticks(lo: float, hi: float, n: int = 5) -> list[float]:
-    span = hi - lo or 1.0
-    raw = span / n
-    mag = 10 ** len(str(int(raw))) / 10 if raw >= 1 else 0.1
-    step = min((m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw), default=raw)
-    start = (lo // step) * step
-    ticks, v = [round(start, 6)], start
-    while v < hi - 1e-9:
-        v += step
-        ticks.append(round(v, 6))
-    return ticks
+def _outcome(pnls: dict[str, list[float]]) -> dict:
+    """Classify one market from the adaptive agent's point of view."""
+    lead, tie = verdict(pnls)
+    ranked = sorted(pnls, key=lambda a: sum(pnls[a]) / len(pnls[a]), reverse=True)
+    _, t, _ = paired_t(pnls[ranked[0]], pnls[ranked[1]])
+    if lead == "adaptive":
+        kind, text = ("lead", "Adaptive leads") if tie else ("win", "Adaptive wins")
+    elif tie == "adaptive":
+        kind, text = "tie", f"Tie with {AGENT_SHORT[lead]}"
+    else:
+        kind, text = "loss", f"{AGENT_SHORT[lead]} wins"
+    return {"kind": kind, "text": text, "t": t, "pair": (ranked[0], ranked[1]), "n": len(pnls[lead])}
 
 
-def _tick(v: float) -> str:
-    return "0" if v == 0 else f"{v:+g}"
+def _ours(a: str) -> str:
+    return ' class="ours"' if a == "adaptive" else ""
 
 
-def _bar_path(x: float, w: float, y0: float, y1: float, r: float = 4.0) -> str:
-    """Bar from baseline y0 to y1 with only the data end rounded."""
-    h = abs(y1 - y0)
-    r = min(r, w / 2, h)
-    if y1 < y0:  # grows upward
-        return (f"M{x},{y0}V{y1 + r}Q{x},{y1} {x + r},{y1}H{x + w - r}Q{x + w},{y1} {x + w},{y1 + r}V{y0}Z")
-    return f"M{x},{y0}V{y1 - r}Q{x},{y1} {x + r},{y1}H{x + w - r}Q{x + w},{y1} {x + w},{y1 - r}V{y0}Z"
+def _badge(o: dict) -> str:
+    return f'<span class="badge {o["kind"]}">{_ICON[o["kind"]]} {_e(o["text"])}</span>'
 
 
-def _bar_chart(rep: dict) -> str:
-    scen = list(rep["solo"]) + ["oos"]
-    vals = {s: {a: (rep["oos"] if s == "oos" else rep["solo"][s])[a]["pnl_mean"] for a in AGENT_ORDER} for s in scen}
-    allv = [v for d in vals.values() for v in d.values()] + [0.0]
-    ticks = _nice_ticks(min(allv), max(allv))
-    lo, hi = min(ticks), max(ticks)
-    W, H, L, R, T, B = 760, 300, 44, 8, 18, 44
-    pw, ph = W - L - R, H - T - B
+def _hbar(x0: float, x1: float, yc: float, h: float, r: float = 4.0) -> str:
+    """Horizontal bar from baseline x0 to x1, only the data end rounded."""
+    top, bot = yc - h / 2, yc + h / 2
+    r = min(r, h / 2, abs(x1 - x0))
+    s = 1 if x1 >= x0 else -1
+    return (f"M{x0:.1f},{top:.1f}H{x1 - s * r:.1f}Q{x1:.1f},{top:.1f} {x1:.1f},{top + r:.1f}"
+            f"V{bot - r:.1f}Q{x1:.1f},{bot:.1f} {x1 - s * r:.1f},{bot:.1f}H{x0:.1f}Z")
 
-    def y(v: float) -> float:
-        return T + (hi - v) / (hi - lo) * ph
 
-    g = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Mean profit by market and agent">', '<g class="grid">']
-    for tv in ticks:
-        g.append(f'<line x1="{L}" x2="{W - R}" y1="{y(tv):.1f}" y2="{y(tv):.1f}"/>')
-    g.append("</g>")
-    for tv in ticks:
-        g.append(f'<text x="{L - 8}" y="{y(tv) + 4:.1f}" text-anchor="end">{_tick(tv)}</text>')
-    group = pw / len(scen)
-    bw = min(30.0, (group - 22) / 3)
-    for i, s in enumerate(scen):
-        gx = L + i * group + (group - (3 * bw + 4)) / 2
-        for j, a in enumerate(AGENT_ORDER):
-            v = vals[s][a]
-            x = gx + j * (bw + 2)
-            tipv = f"<b>{_e(SCENARIO_NAME[s])}</b>{_e(AGENT_NAME[a])}: {v:+.2f}"
-            g.append(
-                f'<path class="bar" d="{_bar_path(x, bw, y(0), y(v))}" fill="var(--s-{_CSSKEY[a]})" '
-                f'data-tip="{_e(tipv)}"/>'
-            )
-            if a == "adaptive":
-                ty = y(v) - 6 if v >= 0 else y(v) + 14
-                g.append(f'<text class="lbl" x="{x + bw / 2:.1f}" y="{ty:.1f}" text-anchor="middle">{v:+.1f}</text>')
-        label = SCENARIO_NAME[s].replace(" (unseen)", "")
-        g.append(f'<text x="{L + i * group + group / 2:.1f}" y="{H - 24}" text-anchor="middle">{_e(label)}</text>')
-        if s == "oos":
-            g.append(f'<text x="{L + i * group + group / 2:.1f}" y="{H - 8}" text-anchor="middle">(unseen)</text>')
-    g.append(f'<line class="zero" x1="{L}" x2="{W - R}" y1="{y(0):.1f}" y2="{y(0):.1f}"/>')
+def _bars(title: str, means: dict[str, float], cis: dict[str, float] | None) -> str:
+    W, row, L, R = 320, 26, 70, 58
+    H = row * len(AGENT_ORDER) + 4
+    lo, hi = min(0.0, *means.values()), max(0.0, *means.values())
+    span = (hi - lo) or 1.0
+
+    def X(v: float) -> float:
+        return L + (v - lo) / span * (W - L - R)
+
+    g = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Mean profit per agent, {_e(title)}">']
+    for i, a in enumerate(AGENT_ORDER):
+        yc = 2 + row * i + row / 2
+        v = means[a]
+        ci = f" ± {cis[a]:.2f}" if cis else ""
+        tipv = f"<b>{_e(title)}</b>{_e(AGENT_NAME[a])}: {v:+.2f}{ci}"
+        cls = ' class="ours"' if a == "adaptive" else ""
+        g.append(f'<rect class="hit" x="0" y="{yc - row / 2:.1f}" width="{W}" height="{row}" rx="4" data-tip="{_e(tipv)}"/>')
+        g.append(f'<text{cls} x="0" y="{yc + 4:.1f}" pointer-events="none">{_e(AGENT_SHORT[a])}</text>')
+        g.append(f'<path d="{_hbar(X(0), X(v), yc, 12)}" fill="var(--s-{_CSSKEY[a]})" pointer-events="none"/>')
+        val_cls = ' class="val ours"' if a == "adaptive" else ' class="val"'
+        g.append(f'<text{val_cls} x="{W}" y="{yc + 4:.1f}" text-anchor="end" pointer-events="none">{v:+.2f}</text>')
+    g.append(f'<line class="zero" x1="{X(0):.1f}" x2="{X(0):.1f}" y1="0" y2="{H}"/>')
     g.append("</svg>")
     return "".join(g)
 
 
-def _equity_chart(key: str, curve: dict) -> str:
-    W, H, L, R, T, B = 480, 210, 50, 10, 10, 26
+def _spark(key: str, curve: dict) -> str:
+    W, H, L, R, T, B = 320, 78, 2, 2, 6, 6
     t = curve["t"]
     allv = [v for a in AGENT_ORDER for v in curve["v"][a]] + [0.0]
-    ticks = _nice_ticks(min(allv), max(allv), 4)
-    lo, hi = min(ticks), max(ticks)
+    lo, hi = min(allv), max(allv)
+    span = (hi - lo) or 1.0
     x0, x1 = L, W - R
 
     def X(i: int) -> float:
         return x0 + (x1 - x0) * i / max(len(t) - 1, 1)
 
     def Y(v: float) -> float:
-        return T + (hi - v) / (hi - lo) * (H - T - B)
+        return T + (hi - v) / span * (H - T - B)
 
     g = [f'<svg class="eq" data-k="{_e(key)}" data-x0="{x0}" data-x1="{x1}" viewBox="0 0 {W} {H}" role="img" '
-         f'aria-label="Equity over time">', '<g class="grid">']
-    for tv in ticks:
-        g.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(tv):.1f}" y2="{Y(tv):.1f}"/>')
-    g.append("</g>")
-    for tv in ticks:
-        g.append(f'<text x="{x0 - 6}" y="{Y(tv) + 4:.1f}" text-anchor="end">{_tick(tv)}</text>')
-    g.append(f'<line class="zero" x1="{x0}" x2="{x1}" y1="{Y(0):.1f}" y2="{Y(0):.1f}"/>')
-    g.append(f'<text x="{x0}" y="{H - 6}">0</text><text x="{x1}" y="{H - 6}" text-anchor="end">{t[-1] + 1:,} steps</text>')
-    for a in ("naive", "avellaneda_stoikov", "adaptive"):  # ours drawn last, on top
+         f'aria-label="Equity over one episode">',
+         f'<line class="zero" x1="{x0}" x2="{x1}" y1="{Y(0):.1f}" y2="{Y(0):.1f}" stroke-dasharray="2 3"/>']
+    for a in AGENT_ORDER:  # ours drawn last, on top
         pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(curve["v"][a]))
-        g.append(
-            f'<polyline points="{pts}" fill="none" stroke="var(--s-{_CSSKEY[a]})" stroke-width="2" '
-            f'stroke-linejoin="round" stroke-linecap="round"/>'
-        )
+        g.append(f'<polyline points="{pts}" fill="none" stroke="var(--s-{_CSSKEY[a]})" stroke-width="2" '
+                 f'stroke-linejoin="round" stroke-linecap="round"/>')
     g.append(f'<line class="xh" x1="0" x2="0" y1="{T}" y2="{H - B}"/>')
-    g.append(f'<rect class="ov" x="{x0}" y="{T}" width="{x1 - x0}" height="{H - T - B}" fill="transparent"/>')
+    g.append(f'<rect class="ov" x="{x0}" y="0" width="{x1 - x0}" height="{H}" fill="transparent"/>')
     g.append("</svg>")
     return "".join(g)
 
 
-def _legend() -> str:
-    return '<div class="legend">' + "".join(
-        f'<span><i class="sw" style="background:var(--s-{_CSSKEY[a]})"></i>{_e(AGENT_NAME[a])}'
-        f'{" (ours)" if a == "adaptive" else ""}</span>'
-        for a in AGENT_ORDER
+def _card(key: str, title: str, pnls: dict, means: dict, cis: dict | None, curve: dict | None) -> tuple[str, str]:
+    o = _outcome(pnls)
+    a, b = o["pair"]
+    body = [f'<article class="card mk"><div class="mk-h"><h3>{_e(title)}</h3>{_badge(o)}</div>',
+            f'<p class="why">{_e(SCENARIO_BLURB.get(key, ""))}</p>', _bars(title, means, cis)]
+    if curve:
+        body.append('<p class="cap">Equity through one episode · hover to compare</p>')
+        body.append(_spark(key, curve))
+    body.append(f'<div class="mk-f"><span>{_e(AGENT_SHORT[a])} vs {_e(AGENT_SHORT[b])}: paired t = {o["t"]:+.1f}</span>'
+                f'<span>{o["n"]} runs</span></div></article>')
+    return "".join(body), o["kind"]
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}{'es' if word.endswith('s') else 's'}"
+
+
+def _oos_strip(rep: dict) -> str:
+    """Every unseen market as a column of three dots: who made what, market by market."""
+    pn = {a: rep["oos"][a]["pnl"] for a in AGENT_ORDER}
+    n = len(pn["adaptive"])
+    allv = [v for a in AGENT_ORDER for v in pn[a]] + [0.0]
+    lo, hi = min(allv), max(allv)
+    span = (hi - lo) or 1.0
+    W, H, L, R, T, B = 660, 230, 40, 8, 10, 28
+    col = (W - L - R) / n
+
+    def Y(v: float) -> float:
+        return T + (hi - v) / span * (H - T - B)
+
+    g = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Profit in each unseen market, per agent">']
+    for v in (lo, 0.0, hi):
+        g.append(f'<text x="{L - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{"0" if v == 0 else f"{v:+.0f}"}</text>')
+    g.append(f'<line class="zero" x1="{L}" x2="{W - R}" y1="{Y(0):.1f}" y2="{Y(0):.1f}"/>')
+    for i in range(n):
+        cx = L + col * i + col / 2
+        tipv = f"<b>Unseen market {i + 1}</b>" + "".join(
+            f"{_e(AGENT_NAME[a])}: {pn[a][i]:+.2f}<br>" for a in reversed(AGENT_ORDER))
+        g.append(f'<rect class="hit" x="{L + col * i:.1f}" y="0" width="{col:.1f}" height="{H - B + 4}" rx="4" '
+                 f'data-tip="{_e(tipv)}"/>')
+        g.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{Y(min(pn[a][i] for a in AGENT_ORDER)):.1f}" '
+                 f'y2="{Y(max(pn[a][i] for a in AGENT_ORDER)):.1f}" stroke="var(--line)" stroke-width="2" '
+                 f'pointer-events="none"/>')
+        for a in AGENT_ORDER:
+            g.append(f'<circle cx="{cx:.1f}" cy="{Y(pn[a][i]):.1f}" r="5" fill="var(--s-{_CSSKEY[a]})" '
+                     f'stroke="var(--surface)" stroke-width="2" pointer-events="none"/>')
+        g.append(f'<text x="{cx:.1f}" y="{H - 8}" text-anchor="middle">{i + 1}</text>')
+    g.append("</svg>")
+    return "".join(g)
+
+
+def _tally(kinds: list[str]) -> str:
+    labels = (("win", "wins"), ("lead", "leads"), ("tie", "ties"), ("loss", "losses"))
+    return '<div class="tally">' + "".join(
+        f'<div><div class="n {k}">{kinds.count(k)}</div><div class="l">{_ICON[k]} {lab}</div></div>' for k, lab in labels
     ) + "</div>"
-
-
-def _cls(v: float) -> str:
-    return "pos" if v > 0 else ("neg" if v < 0 else "")
 
 
 def render_html(rep: dict) -> str:
@@ -431,116 +511,165 @@ def render_html(rep: dict) -> str:
     scen = list(rep["solo"]) + ["oos"]
     oos = rep["oos"]["paired"]
     allsum = list(rep["solo"].values()) + [rep["oos"]]
-    sh = {a: sum(s[a]["sharpe"] for s in allsum) / len(allsum) for a in AGENT_ORDER}
-    tiles = [
-        (f"{sh['adaptive']:.1f}", f"average Sharpe ratio of our agent, vs {sh['avellaneda_stoikov']:.1f} for the "
-                                  f"textbook model and {sh['naive']:.1f} for naive"),
-        (f"{oos['avellaneda_stoikov']['wins']} / {oos['n']}", "unseen random markets where it beat the textbook model"),
-        (f"{rep['violations']}", f"rule violations in {rep['invariant_checks']:,} invariant checks"),
-        (f"{rep['latency']['adaptive']['p50']:.0f} µs", "median time to decide a quote"),
-    ]
-    tiles_html = "".join(f'<div class="card tile"><div class="v">{_e(v)}</div><div class="k">{_e(k)}</div></div>'
-                         for v, k in tiles)
 
-    # results table (also the accessible table view of the bar chart)
-    head = "".join(f"<th>{_e(AGENT_NAME[a])}</th>" for a in AGENT_ORDER)
-    rows = []
+    # ---- market scorecards
+    solo_cards, solo_kinds = [], []
     for s in scen:
         summ = rep["oos"] if s == "oos" else rep["solo"][s]
-        lead, tie = verdict({a: summ[a]["pnl"] for a in AGENT_ORDER})
-        cells = []
-        for a in AGENT_ORDER:
-            m, ci = summ[a]["pnl_mean"], summ[a]["pnl_ci95"]
-            cells.append(f'<td class="{_cls(m)}{" ours" if a == "adaptive" else ""}">{m:+.2f} '
-                         f'<small>± {ci:.2f}</small></td>')
-        res = f"Tie: {AGENT_NAME[lead]} ≈ {AGENT_NAME[tie]}" if tie else f"{AGENT_NAME[lead]} wins"
-        rows.append(f"<tr><td>{_e(SCENARIO_NAME[s])}</td>{''.join(cells)}<td class=\"res\">{_e(res)}</td></tr>")
-    pnl_table = f"<table><thead><tr><th>Market</th>{head}<th class=\"res\">Result</th></tr></thead><tbody>{''.join(rows)}</tbody></table>"
-
-    risk_rows = []
-    allsum = list(rep["solo"].values()) + [rep["oos"]]
-    for a in AGENT_ORDER:
-        sh = sum(s[a]["sharpe"] for s in allsum) / len(allsum)
-        dd = max(s[a]["max_dd"] for s in allsum)
-        pos = max(s[a]["max_abs_pos"] for s in allsum)
-        kills = sum(s[a]["kills"] for s in allsum)
-        mk = sum(s[a]["markout"] for s in allsum) / len(allsum)
-        lat = rep["latency"][a]
-        risk_rows.append(
-            f'<tr class="{"ours" if a == "adaptive" else ""}"><td>{_e(AGENT_NAME[a])}</td><td>{sh:.2f}</td>'
-            f'<td>{dd:,.2f}</td><td>{pos} / {rep["limits"]["max_position"]}</td><td>{kills}</td>'
-            f'<td class="{_cls(mk)}">{mk:+.2f}</td><td>{lat["p50"]:.0f} / {lat["p99"]:.0f}</td></tr>'
+        title = f"{oos['n']} unseen random markets" if s == "oos" else SCENARIO_NAME[s]
+        html_, kind = _card(
+            s, title,
+            {a: summ[a]["pnl"] for a in AGENT_ORDER},
+            {a: summ[a]["pnl_mean"] for a in AGENT_ORDER},
+            {a: summ[a]["pnl_ci95"] for a in AGENT_ORDER},
+            rep["curves"].get(s),
         )
-    risk_table = (
-        "<table><thead><tr><th>Agent</th><th>Avg Sharpe</th><th>Worst drawdown</th><th>Peak position</th>"
-        "<th>Kill-switch trips</th><th>Edge per unit (ticks)</th><th>Latency p50 / p99 (µs)</th></tr></thead>"
-        f"<tbody>{''.join(risk_rows)}</tbody></table>"
-    )
+        solo_cards.append(html_)
+        solo_kinds.append(kind)
 
+    arena_cards, arena_kinds = [], []
+    for s, res in rep["arena"].items():
+        html_, kind = _card(
+            s, SCENARIO_NAME[s],
+            {a: res[a]["pnl"] for a in AGENT_ORDER},
+            {a: res[a]["mean"] for a in AGENT_ORDER},
+            {a: res[a]["ci95"] for a in AGENT_ORDER},
+            None,
+        )
+        arena_cards.append(html_)
+        arena_kinds.append(kind)
+
+    # ---- headline numbers
+    sh = {a: sum(s[a]["sharpe"] for s in allsum) / len(allsum) for a in AGENT_ORDER}
+    dd = {a: max(s[a]["max_dd"] for s in allsum) for a in AGENT_ORDER}
+    kpis = [
+        (f"{sh['adaptive']:.1f}", f"average Sharpe (A-S {sh['avellaneda_stoikov']:.1f}, naive {sh['naive']:.1f})"),
+        (f"{oos['avellaneda_stoikov']['wins']} / {oos['n']}", "unseen markets where it beat the textbook model"),
+        (f"{rep['violations']}", f"risk-rule violations in {rep['invariant_checks']:,} checks"),
+        (f"{rep['latency']['adaptive']['p50']:.0f} µs", "median time to decide a quote"),
+    ]
+    kpi_html = "".join(f'<div class="kpi"><div class="v">{_e(v)}</div><div class="k">{_e(k)}</div></div>'
+                       for v, k in kpis)
+
+    # ---- risk cards
+    stats = {}
+    for a in AGENT_ORDER:
+        stats[a] = {
+            "sharpe": sh[a],
+            "dd": dd[a],
+            "pos": max(s[a]["max_abs_pos"] for s in allsum),
+            "kills": sum(s[a]["kills"] for s in allsum),
+            "mk": sum(s[a]["markout"] for s in allsum) / len(allsum),
+        }
+    best = {
+        "sharpe": max(AGENT_ORDER, key=lambda a: stats[a]["sharpe"]),
+        "dd": min(AGENT_ORDER, key=lambda a: stats[a]["dd"]),
+        "mk": max(AGENT_ORDER, key=lambda a: stats[a]["mk"]),
+    }
+    lim = rep["limits"]
+    risk_cards = []
+    for a in AGENT_ORDER:
+        st, lat = stats[a], rep["latency"][a]
+
+        def dd_(k: str, text: str) -> str:
+            return f'<dd class="best">{text}</dd>' if best.get(k) == a else f"<dd>{text}</dd>"
+
+        ours = '<span class="ourtag">ours</span>' if a == "adaptive" else ""
+        risk_cards.append(
+            f'<div class="card"><div class="hd"><i class="sw" style="background:var(--s-{_CSSKEY[a]})"></i>'
+            f'<h3>{_e(AGENT_NAME[a])}</h3>{ours}</div><p class="role">{_e(AGENT_ROLE[a])}</p><dl>'
+            f'<dt>Average Sharpe</dt>{dd_("sharpe", format(st["sharpe"], ".2f"))}'
+            f'<dt>Worst drawdown</dt>{dd_("dd", format(st["dd"], ",.2f"))}'
+            f'<dt>Peak position</dt><dd>{st["pos"]} / {lim["max_position"]}</dd>'
+            f'<dt>Kill-switch trips</dt><dd>{st["kills"]}</dd>'
+            f'<dt>Edge per unit traded (ticks)</dt>{dd_("mk", format(st["mk"], "+.2f"))}'
+            f'<dt>Latency p50 / p99</dt><dd>{lat["p50"]:.0f} / {lat["p99"]:.0f} µs</dd></dl></div>'
+        )
+
+    # ---- full tables (also the accessible table view of every chart)
+    head = "".join(f"<th>{_e(AGENT_NAME[a])}</th>" for a in AGENT_ORDER)
+
+    def table(rows: list[str]) -> str:
+        return (f'<div class="tbl"><table><thead><tr><th>Market</th>{head}<th class="res">Result</th></tr></thead>'
+                f"<tbody>{''.join(rows)}</tbody></table></div>")
+
+    solo_rows = []
+    for s in scen:
+        summ = rep["oos"] if s == "oos" else rep["solo"][s]
+        o = _outcome({a: summ[a]["pnl"] for a in AGENT_ORDER})
+        cells = "".join(f'<td{_ours(a)}>{summ[a]["pnl_mean"]:+.2f} '
+                        f'<small>± {summ[a]["pnl_ci95"]:.2f}</small></td>' for a in AGENT_ORDER)
+        solo_rows.append(f'<tr><td>{_e(SCENARIO_NAME[s])}</td>{cells}<td class="res">{_e(o["text"])} '
+                         f'<small>(t = {o["t"]:+.1f})</small></td></tr>')
     arena_rows = []
     for s, res in rep["arena"].items():
-        lead, tie = verdict({a: res[a]["pnl"] for a in AGENT_ORDER})
-        cells = "".join(f'<td class="{_cls(res[a]["mean"])}{" ours" if a == "adaptive" else ""}">{res[a]["mean"]:+.2f}</td>'
-                        for a in AGENT_ORDER)
-        out = f"Tie: {AGENT_NAME[lead]} ≈ {AGENT_NAME[tie]}" if tie else f"{AGENT_NAME[lead]} wins"
-        arena_rows.append(f"<tr><td>{_e(SCENARIO_NAME[s])}</td>{cells}<td class=\"res\">{_e(out)}</td></tr>")
-    arena_table = f"<table><thead><tr><th>Market</th>{head}<th class=\"res\">Result</th></tr></thead><tbody>{''.join(arena_rows)}</tbody></table>"
+        o = _outcome({a: res[a]["pnl"] for a in AGENT_ORDER})
+        cells = "".join(f'<td{_ours(a)}>{res[a]["mean"]:+.2f} '
+                        f'<small>± {res[a]["ci95"]:.2f}</small></td>' for a in AGENT_ORDER)
+        arena_rows.append(f'<tr><td>{_e(SCENARIO_NAME[s])}</td>{cells}<td class="res">{_e(o["text"])} '
+                          f'<small>(t = {o["t"]:+.1f})</small></td></tr>')
 
-    curves = {}
-    multi = []
-    for s, c in rep["curves"].items():
-        curves[s] = {
-            "t": c["t"],
-            "v": c["v"],
-            "order": list(AGENT_ORDER),
-            "name": AGENT_NAME,
-            "css": _CSSKEY,
-        }
-        multi.append(f'<div class="card"><h3>{_e(SCENARIO_NAME[s])}</h3>{_equity_chart(s, c)}</div>')
+    curves = {s: {"t": c["t"], "v": c["v"], "order": list(AGENT_ORDER), "name": AGENT_NAME, "css": _CSSKEY}
+              for s, c in rep["curves"].items()}
     curves_json = json.dumps(curves).replace("</", "<\\/")
 
-    agents = "".join(
-        f'<div><i class="sw" style="background:var(--s-{_CSSKEY[a]})"></i><b>{_e(AGENT_NAME[a])}'
-        f'{" (ours)" if a == "adaptive" else ""}</b><span>{_e(AGENT_ROLE[a])}</span></div>'
+    chips = "".join(
+        f'<span class="chip"><i class="sw" style="background:var(--s-{_CSSKEY[a]})"></i><b>{_e(AGENT_NAME[a])}'
+        f'{" (ours)" if a == "adaptive" else ""}</b>{_e(AGENT_ROLE[a].split(": ", 1)[-1])}</span>'
         for a in AGENT_ORDER
     )
+    legend = "".join(f'<span><i class="sw" style="background:var(--s-{_CSSKEY[a]})"></i> {_e(AGENT_NAME[a])}</span>'
+                     for a in AGENT_ORDER)
+    key = (f'<div class="key"><span>{_ICON["win"]} Win: ahead with paired t &gt; {TIE_T:g}</span>'
+           f'<span>{_ICON["lead"]} Lead: highest mean, but t ≤ {TIE_T:g}</span>'
+           f'<span>{_ICON["tie"]} Tie: another agent is ahead, by less than t = {TIE_T:g}</span>'
+           f'<span>{_ICON["loss"]} Loss: another agent is clearly ahead</span></div>')
 
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Problem 3 · Market-making benchmark</title><style>{_CSS}</style></head>
+<title>Problem 3 · Market-making scorecard</title><style>{_CSS}</style></head>
 <body><div class="viz-root"><div class="wrap">
-<h1>Adversarial market maker · benchmark report</h1>
-<p class="sub">Yubi Engineering Challenge, Problem 3. {cfg['seeds']} held-out market histories per scenario,
-{cfg['steps']:,} steps each. Profit is in currency units (1 tick = 0.01). Every agent faces the identical market.</p>
+<div class="eyebrow">Yubi Engineering Challenge · Problem 3</div>
+<h1>Adversarial market maker: scorecard</h1>
+<p class="sub">A market maker earns the bid-ask spread from ordinary traders and loses it to informed traders who
+know where the price is going. Three strategies face identical markets: {cfg['seeds']} held-out histories per
+market, {cfg['steps']:,} steps each. Profit is in currency units (1 tick = 0.01).</p>
+<div class="chips">{chips}</div>
 
-<div class="card"><b>The three agents</b><div class="agents">{agents}</div>
-<p class="note">A market maker earns the bid-ask spread from ordinary traders and loses to informed traders who
-know where the price is heading. The question is who keeps the first without paying the second.</p></div>
+<div class="hero">
+<div class="card"><h3>Adaptive agent, {len(solo_kinds)} solo tests</h3>{_tally(solo_kinds)}
+<p class="note">Head to head in one shared market: {_plural(arena_kinds.count('win'), 'win')},
+{_plural(arena_kinds.count('lead'), 'lead')}, {_plural(arena_kinds.count('tie'), 'tie')} and
+{_plural(arena_kinds.count('loss'), 'loss')} across {len(arena_kinds)} markets.</p></div>
+<div class="card"><div class="kpis">{kpi_html}</div>{key}</div>
+</div>
 
-<div class="tiles">{tiles_html}</div>
+<h2>Solo: each agent alone in the market</h2>
+<p class="sub">Bars show mean profit per episode on this card's own scale; hover a row for the 95% interval.
+The line chart replays one episode.</p>
+<div class="grid">{''.join(solo_cards)}
+<div class="card wide"><h3>The {oos['n']} unseen markets, one by one</h3>
+<p class="why">Each column is one random market. Adaptive beat the textbook model in
+{oos['avellaneda_stoikov']['wins']} of {oos['n']} and naive in {oos['naive']['wins']} of {oos['n']}.
+Hover a column for the numbers.</p><div class="key" style="margin:0">{legend}</div>{_oos_strip(rep)}</div></div>
 
-<h2>Profit by market</h2>
-<p class="sub">Mean profit per episode. Hover a bar for its value; the table below has the same numbers with 95% intervals.</p>
-<div class="card">{_legend()}{_bar_chart(rep)}</div>
-<div class="card tbl" style="margin-top:12px">{pnl_table}
-<p class="note">A win is only claimed when the paired t-statistic against the runner-up exceeds {TIE_T:g};
-otherwise the result is reported as a tie.</p></div>
-
-<h2>How the money was made, step by step</h2>
-<p class="sub">Equity over one held-out episode per market. Hover to compare the agents at any step.
-The naive quoter drifts with its inventory; the adaptive agent stays close to flat risk while it earns.</p>
-{_legend()}<div class="multi">{''.join(multi)}</div>
+<h2>Arena: all three in the same market</h2>
+<p class="sub">The agents quote side by side and compete for the same incoming orders,
+{cfg['arena_seeds']} runs per market.</p>
+<div class="grid">{''.join(arena_cards)}</div>
 
 <h2>Risk and safety</h2>
-<p class="sub">Across all solo and unseen-market runs. Position limit is {rep['limits']['max_position']} units;
-the kill switch trips on a drawdown of {rep['limits']['max_drawdown_ccy']:,.0f}.</p>
-<div class="card tbl">{risk_table}
-<p class="note">{rep['invariant_checks']:,} invariant checks ran (position limit, no crossed quotes, no double fills,
-exact accounting, reduce-only after the kill switch). Violations: {rep['violations']}.</p></div>
+<p class="sub">Across all solo and unseen-market runs. The position limit is {lim['max_position']} units and the kill
+switch trips at a drawdown of {lim['max_drawdown_ccy']:,.0f}. ✓ marks the best value.</p>
+<div class="risk">{''.join(risk_cards)}</div>
+<p class="note">{rep['invariant_checks']:,} invariant checks ran during this benchmark (position limit, no crossed
+quotes, no double fills, exact accounting, reduce-only after the kill switch). Violations: {rep['violations']}.</p>
 
-<h2>Arena: head to head</h2>
-<p class="sub">All three agents quote in the same market and compete for the same incoming orders.</p>
-<div class="card tbl">{arena_table}</div>
+<details class="card"><summary>Full numbers as tables</summary>
+<h3>Solo: mean profit ± 95% interval</h3>{table(solo_rows)}
+<h3>Arena: mean profit ± 95% interval</h3>{table(arena_rows)}
+<p class="note">Markouts, fills and every paired test are in <code>benchmark.md</code> and
+<code>benchmark.json</code>.</p></details>
 
 <footer>Generated by <code>python -m mm.run</code> in {rep['wall_time_s']:.1f}s · Python {_e(rep['env']['python'])}
 · numpy {_e(rep['env']['numpy'])} · {_e(rep['env']['machine'])}</footer>
