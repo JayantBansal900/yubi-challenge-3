@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubi-mm"
+version = "1.0.0"
+description = "Adversarial market-making agent with an exchange simulator and pre-trade risk layer (Yubi Problem 3)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Exact pins. The full transitive set lives in requirements.lock.
+dependencies = ["numpy==2.5.5"]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0", "hypothesis==6.170.29"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
