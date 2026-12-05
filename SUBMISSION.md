@@ -2,7 +2,7 @@
 **Candidate Name:** Jayant
 **Institution & Roll Identifier:** VIT | 23BCE7638
 **GitHub Repository Link:** https://github.com/JayantBansal900/yubi-challenge-3
-**Target Commit Hash:** 5b6b1d18678f38788a87e8c113ca43ff7f80fd09
+**Target Commit Hash:** 1f6c51a1b0877d6c4bc045740b31799ede640437
 
 ## 1. Problem Definition
 A market maker quotes a bid and an ask and earns the spread from uninformed flow. Its enemy is adverse selection: informed and momentum traders hit stale quotes just before the price moves. The goal is positive risk-adjusted PnL on unseen, adversarial flow without ever breaching safety limits.
