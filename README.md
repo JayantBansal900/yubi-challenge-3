@@ -57,10 +57,9 @@ docker build -t yubi-mm:1.0.0 .; docker run --rm -t -v "${PWD}/results:/app/resu
    when the paired t-statistic against the runner-up is above 2. Anything closer
    is printed as a tie.
 2. **`results/report.html`**, a self-contained page that opens in any browser
-   with no internet needed. It is a scorecard: one card per market with a
-   win / lead / tie / loss badge, profit bars and an equity replay, a
-   market-by-market view of the 12 unseen markets, the arena, a risk card per
-   agent, and the full tables. Everything has hover read-outs.
+   with no internet needed. It is kept plain: four headline numbers, one card
+   per market with profit bars and a win / lead / tie / loss badge, the arena,
+   a risk table, and all numbers in a collapsible section.
 3. **`results/benchmark.md` and `results/benchmark.json`**, the full numbers
    including 95% intervals, markouts and paired tests.
 
