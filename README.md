@@ -54,8 +54,8 @@ docker build -t yubi-mm:1.0.0 .; docker run --rm -t -v "${PWD}/results:/app/resu
 1. **Terminal scorecard.** It names the agents, shows profit per market with the
    winner of each, a risk table (Sharpe, drawdown, peak position, kill-switch
    trips, latency), the head-to-head arena, and a summary. A win is only claimed
-   when the paired t-statistic against the runner-up is above 2. Anything closer
-   is printed as a tie.
+   when the paired t-statistic against the runner-up is above 2. A smaller
+   margin is printed as a lead (if adaptive is ahead) or a tie.
 2. **`results/report.html`**, a self-contained page that opens in any browser
    with no internet needed. It is kept plain: four headline numbers, one card
    per market with profit bars and a win / lead / tie / loss badge, the arena,

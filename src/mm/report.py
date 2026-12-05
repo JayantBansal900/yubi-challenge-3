@@ -113,6 +113,14 @@ def _money(x: float) -> str:
     return f"{x:+,.2f}"
 
 
+def _count(kinds: list[str]) -> str:
+    """'3 clear wins, 3 leads (not significant), 1 tie, 0 losses'."""
+    n = {k: kinds.count(k) for k in ("win", "lead", "tie", "loss")}
+    return (f"{n['win']} clear {'win' if n['win'] == 1 else 'wins'}, "
+            f"{n['lead']} {'lead' if n['lead'] == 1 else 'leads'} (not significant), "
+            f"{n['tie']} {'tie' if n['tie'] == 1 else 'ties'}, {n['loss']} {'loss' if n['loss'] == 1 else 'losses'}")
+
+
 def render_terminal(rep: dict) -> str:
     st = _Style(use_color())
     cfg = rep["config"]
@@ -143,24 +151,20 @@ def render_terminal(rep: dict) -> str:
     lines.append(st.bold("1. Solo: each agent trades alone against the market"))
     scen = list(rep["solo"]) + ["oos"]
     rows, styles = [], []
-    wins = {a: 0 for a in AGENT_ORDER}
+    kind_style = {"win": st.green, "lead": st.cyan, "tie": st.yellow, "loss": st.red}
+    solo_kinds = []
     for s in scen:
         summ = rep["oos"] if s == "oos" else rep["solo"][s]
         pnls = {a: summ[a]["pnl"] for a in AGENT_ORDER}
         lead, tie = verdict(pnls)
-        if tie:
-            res = f"tie: {AGENT_NAME[lead]} ≈ {AGENT_NAME[tie]}"
-            res_style = st.yellow
-        else:
-            res = f"{AGENT_NAME[lead]} wins"
-            res_style = st.green
-            wins[lead] += 1
-        row = [SCENARIO_NAME[s]] + [_money(summ[a]["pnl_mean"]) for a in AGENT_ORDER] + [res]
+        o = _outcome(pnls)
+        solo_kinds.append(o["kind"])
+        row = [SCENARIO_NAME[s]] + [_money(summ[a]["pnl_mean"]) for a in AGENT_ORDER] + [o["text"]]
         sty = [None]
         for a in AGENT_ORDER:
             v = summ[a]["pnl_mean"]
             sty.append(st.green if a == lead and not tie else (st.red if v < 0 else None))
-        sty.append(res_style)
+        sty.append(kind_style[o["kind"]])
         rows.append(row)
         styles.append(sty)
     lines += _table(["Market", *(AGENT_COL[a] for a in AGENT_ORDER), "Result"], rows, "lrrrl", styles)
@@ -191,17 +195,17 @@ def render_terminal(rep: dict) -> str:
     # 3. arena
     lines.append(st.bold("3. Arena: all three agents in the same market, competing for the same orders"))
     rows, styles = [], []
-    arena_wins = 0
+    arena_kinds = []
     for s, res in rep["arena"].items():
         pnls = {a: res[a]["pnl"] for a in AGENT_ORDER}
         lead, tie = verdict(pnls)
-        out = f"tie: {AGENT_NAME[lead]} ≈ {AGENT_NAME[tie]}" if tie else f"{AGENT_NAME[lead]} wins"
-        arena_wins += lead == "adaptive" and not tie
-        rows.append([SCENARIO_NAME[s]] + [_money(res[a]["mean"]) for a in AGENT_ORDER] + [out])
+        o = _outcome(pnls)
+        arena_kinds.append(o["kind"])
+        rows.append([SCENARIO_NAME[s]] + [_money(res[a]["mean"]) for a in AGENT_ORDER] + [o["text"]])
         styles.append(
             [None]
             + [st.green if a == lead and not tie else (st.red if res[a]["mean"] < 0 else None) for a in AGENT_ORDER]
-            + [st.yellow if tie else st.green]
+            + [kind_style[o["kind"]]]
         )
     lines += _table(["Market", *(AGENT_COL[a] for a in AGENT_ORDER), "Result"], rows, "lrrrl", styles)
     lines.append("")
@@ -218,11 +222,10 @@ def render_terminal(rep: dict) -> str:
         f"  {st.green('★')} Best risk-adjusted: average Sharpe {risk['adaptive'][0]:.1f} vs "
         f"{risk['avellaneda_stoikov'][0]:.1f} (A-S) and {risk['naive'][0]:.1f} (Naive); worst drawdown "
         f"{risk['adaptive'][1]:.0f} vs {risk['avellaneda_stoikov'][1]:.0f} and {risk['naive'][1]:.0f}.",
-        f"  {st.green('★')} Adaptive won {wins['adaptive']} of {len(scen)} solo tests outright "
-        f"(the rest are ties or losses, shown above).",
+        f"  {st.green('★')} Solo, {len(scen)} tests: {_count(solo_kinds)}.",
         f"  {st.green('★')} Unseen random markets: beat Naive in {oos['naive']['wins']} and "
         f"Avellaneda-Stoikov in {oos['avellaneda_stoikov']['wins']} of {oos['n']}.",
-        f"  {st.green('★')} Arena: clear first place in {arena_wins} of {len(rep['arena'])} markets.",
+        f"  {st.green('★')} Arena, {len(arena_kinds)} markets: {_count(arena_kinds)}.",
         f"  {(st.green('✓') if ok else st.red('✗'))} Safety: {rep['invariant_checks']:,} invariant checks, "
         f"{rep['violations']} violations.",
         "",
