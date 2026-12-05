@@ -81,7 +81,6 @@ class AdaptiveMarketMaker:
         self._prior_cache: dict[float, np.ndarray] = {}
         self.reset()
 
-    # ------------------------------------------------------------------ state
     def reset(self) -> None:
         c = self.cfg
         # One contiguous (plane, side, depth) array so that decay and smoothing
@@ -102,7 +101,6 @@ class AdaptiveMarketMaker:
             return 0
         return int(min(max(math.floor(dist), 0), self.cfg.max_depth))
 
-    # ---------------------------------------------------------------- signals
     def _update_signals(self, mid: float) -> tuple[float, float]:
         c = self.cfg
         sig = self.vol.update(mid)
@@ -143,7 +141,6 @@ class AdaptiveMarketMaker:
                 self._prior_cache[key] = p
         return p
 
-    # --------------------------------------------------------------- decision
     def on_tick(self, snap: MarketSnapshot) -> QuoteRequest:
         c = self.cfg
         mid = snap.mid
@@ -183,7 +180,6 @@ class AdaptiveMarketMaker:
             ask_px = bid_px + 1
         return QuoteRequest(bid_px, size if bid_px is not None else 0, ask_px, size if ask_px is not None else 0)
 
-    # ------------------------------------------------------------- feedback
     def on_ack(self, quote: LiveQuote) -> None:
         if quote.has_bid:
             self.stats[QUOTES, BID, self._bucket(self.fair - quote.bid_px)] += 1.0  # type: ignore[operator]

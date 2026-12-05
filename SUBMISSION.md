@@ -13,7 +13,7 @@ A market maker quotes a bid and an ask and earns the spread from uninformed flow
 - **Trade-off:** online learning over a pre-tuned model generalises to unseen regimes but needs a warm-up.
 
 ## 3. User Interface
-Not applicable. The interface is a CLI plus a Markdown/JSON report.
+Terminal scorecard (winners, ties, risk) plus a self-contained `results/report.html` with charts.
 
 ## 4. System Architecture & Technical Approach
 **Formulation.** Quoting at depth *d* from fair value is worth
@@ -58,7 +58,7 @@ Setup: 2,000 steps, 8 held-out seeds (development used 0–9), tick 0.01, Python
 - Out-of-sample, adaptive wins 12/12 paired comparisons against both baselines.
 - In the calm regime, naive earns slightly more by sitting at the inventory limit (Sharpe 2.0 vs 10.9).
 - On 8 *other* toxic seeds, adaptive and A–S **tie** (4/8 wins). I report this rather than tuning it away.
-- In the arena, adaptive wins 4 of 6 regimes.
+- Arena: adaptive leads 4 of 6 markets on mean PnL; 2 statistically clear.
 
 Latency: p50 ≈ 30 µs and p99 ≈ 50 µs on an idle machine. Under load: p50 ≈ 120 µs and p99 < 1 ms. Docker run: 12 s.
 

@@ -4,7 +4,7 @@ IMAGE := yubi-mm:1.0.0
 
 ## One command: build the image and run the end-to-end benchmark (< 3 min).
 run: build
-	docker run --rm -v "$(CURDIR)/results:/app/results" $(IMAGE)
+	docker run --rm -t -v "$(CURDIR)/results:/app/results" $(IMAGE)
 
 ## Full invariant / edge-case / unit test suite inside the same image.
 test: build

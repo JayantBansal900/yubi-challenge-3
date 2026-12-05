@@ -15,14 +15,31 @@ make run
 This builds the Docker image (pinned interpreter and lockfile) and runs the full
 end-to-end benchmark on held-out sample data. Measured: about 90 s for a cold
 build, then about 12 s for the benchmark. A warm build finishes in seconds.
-Results are printed and written to `results/benchmark.md` and
-`results/benchmark.json`, and they are bit-identical on Windows and Linux.
 
 Without `make`, the same thing is:
 
 ```bash
-docker build -t yubi-mm:1.0.0 . && docker run --rm -v "$PWD/results:/app/results" yubi-mm:1.0.0
+docker build -t yubi-mm:1.0.0 . && docker run --rm -t -v "$PWD/results:/app/results" yubi-mm:1.0.0
 ```
+
+On Windows PowerShell, use `${PWD}` instead of `$PWD`.
+
+## What you get
+
+1. **Terminal scorecard.** It names the agents, shows profit per market with the
+   winner of each, a risk table (Sharpe, drawdown, peak position, kill-switch
+   trips, latency), the head-to-head arena, and a summary. A win is only claimed
+   when the paired t-statistic against the runner-up is above 2. Anything closer
+   is printed as a tie.
+2. **`results/report.html`**, a self-contained page that opens in any browser
+   with no internet needed. It has headline numbers, a profit-by-market chart,
+   equity curves for every market with hover read-outs, and the risk and arena
+   tables.
+3. **`results/benchmark.md` and `results/benchmark.json`**, the full numbers
+   including 95% intervals, markouts and paired tests.
+
+The results are bit-identical on Windows and Linux. A copy from the reference
+run is committed in `results/`.
 
 | Task | Command |
 |---|---|
@@ -83,8 +100,9 @@ src/mm/
     adaptive.py   ★ the submitted strategy
     baselines.py  naive fixed-spread and Avellaneda–Stoikov baselines
   run.py          benchmark entry point (python -m mm.run)
+  report.py       terminal scorecard + self-contained HTML report (no dependencies)
 tests/            unit, edge-case, property-based and invariant tests
-results/          benchmark.md produced by the last run
+results/          report.html, benchmark.md from the reference run
 ```
 
 ## Plugging into a live tournament

@@ -195,10 +195,8 @@ def generate_path(scn: Scenario, n_steps: int, seed: int) -> MarketPath:
     return path
 
 
-# ---------------------------------------------------------------------------
-# Scenario library. None of these values are read by the agent; they only
-# shape the environment. The out-of-sample sweep randomises them further.
-# ---------------------------------------------------------------------------
+# Scenario library. The agent never reads these values; the out-of-sample
+# sweep (random_scenario) randomises all of them.
 
 CALM = Regime()
 VOLATILE = Regime(sigma=3.0, lam_noise=1.5, feed_noise=0.8)
