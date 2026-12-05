@@ -1,8 +1,8 @@
 **Submission Header:** Problem 3 – Adversarial Market-Making Agent
-**Candidate Name:** Jayant Bansal
-**Institution & Roll Identifier:** VIT | `<ROLL NUMBER>`
-**GitHub Repository Link:** `<REPO URL>`
-**Target Commit Hash:** `<COMMIT SHA>`
+**Candidate Name:** Jayant
+**Institution & Roll Identifier:** VIT | 23BCE7638
+**GitHub Repository Link:** https://github.com/JayantBansal900/yubi-challenge-3
+**Target Commit Hash:** 34eaf8352d1a2f78b6535618d0dc1013583b3e9a
 
 ## 1. Problem Definition
 A market maker quotes a bid and an ask and earns the spread from uninformed flow. Its enemy is adverse selection: informed and momentum traders hit stale quotes just before the price moves. The goal is positive risk-adjusted PnL on unseen, adversarial flow without ever breaching safety limits.
