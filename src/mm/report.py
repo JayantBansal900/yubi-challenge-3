@@ -235,60 +235,56 @@ def render_terminal(rep: dict) -> str:
 
 
 # ---------------------------------------------------------------- HTML report
-# Deliberately plain: black and white, plus blue for our agent, green for good
-# and red for bad. Baselines are drawn in greys so colour never competes.
+# Deliberately plain: five colours only. White page, black ink, blue for our
+# agent, green for good, red for bad. Baselines are white and black bars.
 
 AGENT_SHORT = {"naive": "Naive", "avellaneda_stoikov": "A-S", "adaptive": "Adaptive"}
 _CSSKEY = {"naive": "naive", "avellaneda_stoikov": "as", "adaptive": "adaptive"}
 _ICON = {"win": "✓", "lead": "↑", "tie": "=", "loss": "✕"}
 
 _CSS = """
-.viz-root{color-scheme:light;--bg:#ffffff;--card:#ffffff;--ink:#000000;--ink-2:#555555;--line:#e2e2e2;
---blue:#1f6fe0;--green:#13853a;--red:#d22a2a;--s-naive:#b5b5b5;--s-as:#2b2b2b;--s-adaptive:#1f6fe0}
-@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;--bg:#000000;--card:#0f0f0f;--ink:#ffffff;
---ink-2:#a8a8a8;--line:#2c2c2c;--blue:#4c95ff;--green:#3ccf6a;--red:#ff5a5a;
---s-naive:#5a5a5a;--s-as:#e6e6e6;--s-adaptive:#4c95ff}}
+.viz-root{color-scheme:light;--bg:#ffffff;--ink:#000000;--blue:#0050d8;--green:#008a1e;--red:#d80000;
+--s-naive:#ffffff;--s-as:#000000;--s-adaptive:#0050d8}
 *{box-sizing:border-box}
-body{margin:0}
+body{margin:0;background:#ffffff}
 .viz-root{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
 min-height:100vh;padding:32px 18px 56px}
 .wrap{max-width:1040px;margin:0 auto}
 h1{font-size:28px;margin:0 0 4px}
 h2{font-size:18px;margin:40px 0 12px}
 h3{font-size:15px;margin:0}
-.sub{color:var(--ink-2);margin:0}
+.sub{margin:0}
 .legend{display:flex;flex-wrap:wrap;gap:18px;margin:16px 0 0;font-size:14px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;border:1.5px solid var(--ink)}
+.card{background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:24px}
 .tile .v{font-size:32px;font-weight:700;line-height:1.1}
-.tile .k{color:var(--ink-2);font-size:13px;margin-top:4px}
+.tile .k{font-size:13px;margin-top:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .mk-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.badge{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;border:1px solid currentColor}
-.win{color:var(--green)} .lead{color:var(--blue)} .tie{color:var(--ink-2)} .loss{color:var(--red)}
+.badge{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;border:1.5px solid currentColor}
+.win{color:var(--green)} .lead{color:var(--blue)} .tie{color:var(--ink)} .loss{color:var(--red)}
 svg{display:block;width:100%;height:auto}
 svg text{fill:var(--ink);font-size:13px;font-family:inherit}
 svg text.pos{fill:var(--green);font-weight:700} svg text.neg{fill:var(--red);font-weight:700}
 svg text.ours{font-weight:700}
-.zero{stroke:var(--ink-2);stroke-width:1}
-.hit{fill:transparent} .hit:hover{fill:var(--line)}
-.key{color:var(--ink-2);font-size:13px;margin-top:12px}
+.bar{stroke:var(--ink);stroke-width:1.5}
+.zero{stroke:var(--ink);stroke-width:1}
+.hit{fill:transparent;stroke:none} .hit:hover{stroke:var(--blue);stroke-width:1.5}
+.key{font-size:13px;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th,td{padding:9px 10px;border-bottom:1px solid var(--ink);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-th{color:var(--ink-2);font-weight:600}
+th{font-weight:700}
 td.best{color:var(--green);font-weight:700}
 .tbl{overflow-x:auto}
 details{margin-top:40px}
-summary{cursor:pointer;font-weight:600}
-small{color:var(--ink-2)}
-#tip{position:fixed;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);
-border-radius:8px;padding:8px 10px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18);
-display:none;z-index:9}
+summary{cursor:pointer;font-weight:700}
+#tip{position:fixed;pointer-events:none;background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);
+border-radius:8px;padding:8px 10px;font-size:13px;white-space:nowrap;display:none;z-index:9}
 #tip b{display:block}
-footer{color:var(--ink-2);font-size:12px;margin-top:32px}
+footer{font-size:12px;margin-top:32px}
 """
 
 _JS = """
@@ -346,7 +342,7 @@ def _bars(title: str, means: dict[str, float], cis: dict[str, float]) -> str:
         sign = "pos" if v > 0 else ("neg" if v < 0 else "")
         g.append(f'<rect class="hit" x="0" y="{row * i}" width="{W}" height="{row}" rx="4" data-tip="{_e(tipv)}"/>')
         g.append(f'<text{ours} x="0" y="{yc + 5:.1f}" pointer-events="none">{_e(AGENT_SHORT[a])}</text>')
-        g.append(f'<path d="{_hbar(X(0), X(v), yc, 14)}" fill="var(--s-{_CSSKEY[a]})" pointer-events="none"/>')
+        g.append(f'<path class="bar" d="{_hbar(X(0), X(v), yc, 14)}" fill="var(--s-{_CSSKEY[a]})" pointer-events="none"/>')
         g.append(f'<text class="{sign}" x="{W}" y="{yc + 5:.1f}" text-anchor="end" pointer-events="none">{v:+.2f}</text>')
     g.append(f'<line class="zero" x1="{X(0):.1f}" x2="{X(0):.1f}" y1="0" y2="{H}"/>')
     g.append("</svg>")
@@ -432,6 +428,7 @@ def render_html(rep: dict) -> str:
 
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Market-making benchmark</title><style>{_CSS}</style></head>
 <body><div class="viz-root"><div class="wrap">
 <h1>Market-making benchmark</h1>
